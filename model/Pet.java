@@ -7,7 +7,7 @@ public class Pet {
     //atributos
     private int id;
     private String nome;
-    private String especie;
+    private Especie especie;
     private String raca;
     private Cliente cliente; //talvez aqui seja chave estrangeira sabe?
     private LocalDate nascimento;
@@ -17,7 +17,7 @@ public class Pet {
 
     }
 
-    public Pet(int id, String nome, String especie, String raca, Cliente cliente, LocalDate nascimento){
+    public Pet(int id, String nome, Especie especie, String raca, Cliente cliente, LocalDate nascimento){
         this.id = id;
         this.nome = nome;
         this.especie = especie;
@@ -35,8 +35,8 @@ public class Pet {
         return cliente;
     }
 
-    public String getEspecie() {
-        return especie;
+    public Especie getEspecie() {
+        return  especie;
     }
 
     public int getIdade(){
@@ -68,7 +68,7 @@ public class Pet {
         this.nome = nome;
     }
 
-    public void setEspecie(String especie) {
+    public void setEspecie(Especie especie) {
         this.especie = especie;
     }
 
