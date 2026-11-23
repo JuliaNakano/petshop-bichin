@@ -6,7 +6,7 @@ import java.util.Objects;
  * Representa um serviço oferecido pelo petshop (banho, tosa, consulta etc.).
  * Um serviço existe independentemente de ter sido prestado ou não (agregação).
  */
-public class Servico {
+public abstract class Servico {
 
     private int id;
     private String descricao;
@@ -22,7 +22,7 @@ public class Servico {
         this.descricao = descricao;
         this.valor = valor;
     }
-
+    public abstract double valorFinalDoServico();
     public int getId() {
         return id;
     }
