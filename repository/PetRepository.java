@@ -1,6 +1,7 @@
 package repository;
 
 import model.Cliente;
+import model.Especie;
 import model.Pet;
 
 import java.io.BufferedReader;
@@ -99,7 +100,7 @@ public class PetRepository {
                 try {
                     int id = Integer.parseInt(campos[0].trim());
                     String nome = campos[1].trim();
-                    String especie = campos[2].trim();
+                    Especie especie = Especie.valueOf(campos[2].trim().toUpperCase());
                     String raca = campos[3].trim();
                     LocalDate nascimento = LocalDate.parse(campos[4].trim(), formato);
                     int idCliente = Integer.parseInt(campos[5].trim());
@@ -112,11 +113,11 @@ public class PetRepository {
                     // o construtor de Pet recebe o cliente antes do nascimento
                     pets.add(new Pet(id, nome, especie, raca, cliente, nascimento));
 
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException
-                         | DateTimeParseException e) {
+                } catch (ArrayIndexOutOfBoundsException | DateTimeParseException
+                    | IllegalArgumentException e) {
                     System.out.println("Linha inválida ignorada: " + linha);
-                }
-            }
+                   }
+                 }
         } catch (IOException e) {
             System.out.println("Erro ao ler o arquivo de pets: " + e.getMessage());
         }

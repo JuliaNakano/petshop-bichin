@@ -94,7 +94,12 @@ public class ServicoRepository {
                     int id = Integer.parseInt(campos[0].trim());
                     String descricao = campos[1].trim();
                     double valor = Double.parseDouble(campos[2].trim().replace(",", "."));
-                    servicos.add(new Servico(id, descricao, valor));
+                    servicos.add(new Servico(id, descricao, valor) {
+                        @Override
+                        public double valorFinalDoServico() {
+                            return 0;
+                        }
+                    });
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
                     System.out.println("Linha inválida ignorada: " + linha);
                 }

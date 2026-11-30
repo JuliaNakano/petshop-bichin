@@ -1,6 +1,7 @@
 package controller;
 
 import model.Cliente;
+import model.Especie;
 import model.Pet;
 import repository.ClienteRepository;
 import repository.PetRepository;
@@ -23,7 +24,7 @@ public class PetController {
     }
 
     // um pet só existe com um cliente (composição): o cliente precisa já estar cadastrado
-    public void adicionar(int id, String nome, String especie, String raca,
+    public void adicionar(int id, String nome, Especie especie, String raca,
                           LocalDate nascimento, int idCliente) {
         if (repository.buscarPorId(id) != null) {
             throw new IllegalArgumentException("Já existe um pet com esse código.");
@@ -34,7 +35,9 @@ public class PetController {
             throw new IllegalArgumentException("Cliente não encontrado.");
         }
 
-        repository.adicionar(new Pet(id, nome, especie, raca, cliente, nascimento));
+        repository.adicionar(
+                new Pet(id, nome, especie, raca, cliente, nascimento)
+        );
     }
 
     public Pet buscar(int id) {
@@ -45,13 +48,15 @@ public class PetController {
         return repository.listar();
     }
 
-    public boolean alterar(int id, String nome, String especie, String raca,
+    public boolean alterar(int id, String nome, Especie especie, String raca,
                            LocalDate nascimento, int idCliente) {
         Cliente cliente = repositoryCliente.buscarPorId(idCliente);
         if (cliente == null) {
             throw new IllegalArgumentException("Cliente não encontrado.");
         }
-        return repository.alterar(id, new Pet(id, nome, especie, raca, cliente, nascimento));
+        return repository.alterar(
+                id, new Pet(id, nome, especie, raca, cliente, nascimento)
+        );
     }
 
     public boolean remover(int id) {

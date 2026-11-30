@@ -4,6 +4,7 @@ import controller.ClienteController;
 import controller.PetController;
 import model.Cliente;
 import model.Pet;
+import model.Especie;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -92,7 +93,7 @@ public class UiCmdPet {
         System.out.print("Nome: ");
         String nome = teclado.nextLine();
         System.out.print("Espécie: ");
-        String especie = teclado.nextLine();
+        Especie especie = lerEspecie();
         System.out.print("Raça: ");
         String raca = teclado.nextLine();
         LocalDate nascimento = lerData("Data de nascimento (dd/MM/yyyy): ");
@@ -119,7 +120,7 @@ public class UiCmdPet {
         System.out.print("Novo nome: ");
         String nome = teclado.nextLine();
         System.out.print("Nova espécie: ");
-        String especie = teclado.nextLine();
+        Especie especie = lerEspecie();
         System.out.print("Nova raça: ");
         String raca = teclado.nextLine();
         LocalDate nascimento = lerData("Nova data de nascimento (dd/MM/yyyy): ");
@@ -144,6 +145,32 @@ public class UiCmdPet {
             System.out.println("Pet removido com sucesso!");
         } else {
             System.out.println("Pet não encontrado.");
+        }
+    }
+
+    //aqui esta adaptação da especie
+    private Especie lerEspecie() {
+        while (true) {
+            System.out.println("Escolha a espécie:");
+            System.out.println("1 - Cão");
+            System.out.println("2 - Gato");
+            System.out.println("3 - Pássaro");
+            System.out.println("4 - Peixe");
+
+            int opcao = lerInteiro("Opção: ");
+
+            switch (opcao) {
+                case 1:
+                    return Especie.CAO;
+                case 2:
+                    return Especie.GATO;
+                case 3:
+                    return Especie.PASSARO;
+                case 4:
+                    return Especie.PEIXE;
+                default:
+                    System.out.println("Opção inválida! Tente novamente.");
+            }
         }
     }
 
