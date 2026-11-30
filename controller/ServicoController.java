@@ -20,7 +20,12 @@ public class ServicoController {
     }
 
     public void adicionar(int id, String descricao, double valor) {
-        repository.adicionar(new Servico(id, descricao, valor));
+        repository.adicionar(new Servico(id, descricao, valor) {
+            @Override
+            public double valorFinalDoServico() {
+                return 0;
+            }
+        });
     }
 
     public Servico buscar(int id) {
@@ -32,7 +37,12 @@ public class ServicoController {
     }
 
     public boolean alterar(int id, String descricao, double valor) {
-        return repository.alterar(id, new Servico(id, descricao, valor));
+        return repository.alterar(id, new Servico(id, descricao, valor) {
+            @Override
+            public double valorFinalDoServico() {
+                return 0;
+            }
+        });
     }
 
     public boolean remover(int id) {
