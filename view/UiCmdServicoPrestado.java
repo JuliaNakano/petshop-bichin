@@ -111,7 +111,7 @@ public class UiCmdServicoPrestado {
 
         // mostra o serviço escolhido e o valor antes de pedir o valor efetivamente cobrado
         System.out.println("Serviço escolhido: " + servico.getDescricao());
-        System.out.println(String.format("Valor do serviço: R$ %.2f", servico.getValor()));
+        System.out.println(String.format("Valor do serviço: R$ %.2f", servico.valorFinalDoServico()));
         double valorCobrado = lerDouble("Valor cobrado: R$ ");
         LocalDate data = lerData("Data do serviço (dd/MM/yyyy): ");
 

@@ -6,6 +6,7 @@ import repository.ClienteRepository;
 import repository.PetRepository;
 import repository.ServicoPrestadoRepository;
 import repository.ServicoRepository;
+import service.ServicoPrestadoService;
 import view.UI_Cmd;
 import view.UiCmdCliente;
 import view.UiCmdPet;
@@ -36,7 +37,7 @@ public class Main {
          */
         clienteRepository.carregarDados("dados/clientes.txt");
         petRepository.carregarDados("dados/pets.txt", clienteRepository);
-        servicoRepository.carregarDados("dados/servicos.txt");
+        servicoRepository.carregarDados("dados/servico.txt");
         servicoPrestadoRepository.carregarDados(
                 "dados/servicos_prestados.txt", petRepository, servicoRepository);
 
@@ -48,8 +49,11 @@ public class Main {
         ClienteController clienteController = new ClienteController(clienteRepository);
         PetController petController = new PetController(petRepository, clienteRepository);
         ServicoController servicoController = new ServicoController(servicoRepository);
+        // camada de serviço: regras de negócio do ServicoPrestado
+        ServicoPrestadoService servicoPrestadoService =
+                new ServicoPrestadoService(servicoPrestadoRepository);
         ServicoPrestadoController servicoPrestadoController = new ServicoPrestadoController(
-                servicoPrestadoRepository, petRepository, servicoRepository);
+                servicoPrestadoService, petRepository, servicoRepository);
 
         /*
          * ========================================

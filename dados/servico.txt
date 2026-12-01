@@ -1,0 +1,5 @@
+tipo;id;descricao;valor;informacao_adicional
+1;1;Consulta veterinária;80.00;CRMV12345
+1;2;Banho e tosa;50.00;CRMV67890
+2;3;Exame laboratorial;60.00;25.00
+2;4;Ultrassom;100.00;40.00

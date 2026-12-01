@@ -68,32 +68,100 @@ public class UiCmdServico {
     }
 
     private void adicionar() {
+
+        System.out.println("\n===== TIPO DE SERVIÇO =====");
+        System.out.println("1 - Serviço Interno");
+        System.out.println("2 - Serviço Externo");
+
+        int serv = lerInteiro("Digite o tipo de serviço que deseja cadastrar: ");
+
+        if (serv != 1 && serv != 2) {
+            System.out.println("Tipo de serviço inválido!");
+            return;
+        }
+
         int id = lerInteiro("Código do serviço: ");
+
         if (controller.buscar(id) != null) {
             System.out.println("Já existe um serviço com esse código.");
             return;
         }
+
         System.out.print("Descrição: ");
         String descricao = teclado.nextLine();
-        double valor = lerDouble("Valor: R$ ");
 
-        controller.adicionar(id, descricao, valor);
+        double valor = lerDouble("Valor-base: R$ ");
+
+        String responsavel = null;
+        double valorTerceirizado = 0;
+
+        if (serv == 1) {
+            System.out.print("CRMV do responsável pelo serviço: ");
+            responsavel = teclado.nextLine();
+        } else {
+            valorTerceirizado = lerDouble("Valor do serviço terceirizado: R$ ");
+        }
+
+        controller.adicionar(
+                id,
+                descricao,
+                valor,
+                serv,
+                responsavel,
+                valorTerceirizado
+        );
+
         System.out.println("Serviço cadastrado com sucesso!");
     }
-
+//alterando o metodo alterar para receber serv inter vs externo
     private void alterar() {
         int id = lerInteiro("Código do serviço a alterar: ");
+
         Servico atual = controller.buscar(id);
+
         if (atual == null) {
             System.out.println("Serviço não encontrado.");
             return;
         }
+
         System.out.println("Dados atuais: " + atual);
+
         System.out.print("Nova descrição: ");
         String descricao = teclado.nextLine();
-        double valor = lerDouble("Novo valor: R$ ");
 
-        if (controller.alterar(id, descricao, valor)) {
+        double valor = lerDouble("Novo valor-base: R$ ");
+
+        System.out.println("\n===== TIPO DE SERVIÇO =====");
+        System.out.println("1 - Serviço Interno");
+        System.out.println("2 - Serviço Externo");
+
+        int tipo = lerInteiro("Digite o novo tipo de serviço: ");
+
+        if (tipo != 1 && tipo != 2) {
+            System.out.println("Tipo de serviço inválido!");
+            return;
+        }
+
+        String responsavel = null;
+        double valorTerceirizado = 0;
+
+        if (tipo == 1) {
+            System.out.print("CRMV do responsável pelo serviço: ");
+            responsavel = teclado.nextLine();
+        } else {
+            valorTerceirizado = lerDouble(
+                    "Valor do serviço terceirizado: R$ "
+            );
+        }
+
+        if (controller.alterar(
+                id,
+                descricao,
+                valor,
+                tipo,
+                responsavel,
+                valorTerceirizado
+        )) {
             System.out.println("Serviço alterado com sucesso!");
         } else {
             System.out.println("Não foi possível alterar o serviço.");
