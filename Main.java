@@ -37,7 +37,7 @@ public class Main {
          */
         clienteRepository.carregarDados("dados/clientes.txt");
         petRepository.carregarDados("dados/pets.txt", clienteRepository);
-        servicoRepository.carregarDados("dados/servicos.txt");
+        servicoRepository.carregarDados("dados/servico.txt");
         servicoPrestadoRepository.carregarDados(
                 "dados/servicos_prestados.txt", petRepository, servicoRepository);
 
