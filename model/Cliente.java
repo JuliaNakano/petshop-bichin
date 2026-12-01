@@ -23,22 +23,19 @@ public class Cliente {
     }
 
 
-    //verifica se os id são iguais
+    //verifica clientes são iguais se os id são iguais
     @Override
     public boolean equals(Object obj) {
-        //verifica se os dois ocupam a mesma memoria
+        // mesmo objeto na memória
         if (this == obj) {
-            System.out.println("Os dois obj ocupam a mesma memoria!");
             return true;
         }
-        //verifica se o objeto recebido não é da classe Cliente
+        // objeto de outra classe (ou nulo) nunca é igual
         if (!(obj instanceof Cliente)) {
-            System.out.println("Os dois obj a mesma classe!");
             return false;
         }
-
+    
         Cliente outroCliente = (Cliente) obj;
-        System.out.println("");
         return this.id == outroCliente.getId();
     }
 
