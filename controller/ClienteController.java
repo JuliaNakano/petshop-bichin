@@ -17,9 +17,9 @@ public class ClienteController {
         this.repository = repository;
     }
 
-    // o código do cliente é gerado automaticamente; retorna o cliente criado
+    // o código do cliente é gerado pelo banco (AUTO_INCREMENT); retorna o cliente criado
     public Cliente adicionar(String nome, String telefone) {
-        Cliente cliente = new Cliente(repository.gerarId(), nome, telefone);
+        Cliente cliente = new Cliente(0, nome, telefone);
         repository.adicionar(cliente);
         return cliente;
     }

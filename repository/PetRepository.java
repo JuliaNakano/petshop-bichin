@@ -1,125 +1,131 @@
 package repository;
 
-import model.Cliente;
 import model.Especie;
 import model.Pet;
 
-import java.io.BufferedReader;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
 /**
  * Camada de persistência dos pets.
- * Nesta versão os dados ficam armazenados em um ArrayList.
+ * Os dados ficam salvos na tabela "pet" do MySQL.
+ * As consultas fazem JOIN com "cliente" para já montar o dono do pet.
  */
 public class PetRepository {
 
-    private ArrayList<Pet> pets;
+    // colunas do pet e do seu cliente, com apelidos (reaproveitado em ServicoPrestadoRepository)
+    static final String COLUNAS_PET =
+            "p.id AS pet_id, p.nome AS pet_nome, p.especie, p.raca, p.nascimento, "
+            + "c.id AS cliente_id, c.nome AS cliente_nome, c.telefone AS cliente_telefone";
 
-    public PetRepository() {
-        // o construtor instancia a estrutura de dados interna
-        this.pets = new ArrayList<>();
-    }
+    private static final String SELECT_PET =
+            "SELECT " + COLUNAS_PET + " FROM pet p JOIN cliente c ON c.id = p.id_cliente";
 
     public void adicionar(Pet pet) {
-        pets.add(pet);
+        String sql = "INSERT INTO pet (id, nome, especie, raca, nascimento, id_cliente) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, pet.getId());
+            preencherCampos(ps, pet, 2);
+            ps.executeUpdate();
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw new IllegalArgumentException("Já existe um pet com esse código.");
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao adicionar pet: " + e.getMessage(), e);
+        }
     }
 
     // retorna o pet com o id informado ou null caso não exista
     public Pet buscarPorId(int id) {
-        for (Pet pet : pets) {
-            if (pet.getId() == id) {
-                return pet;
+        String sql = SELECT_PET + " WHERE p.id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return montarPet(rs);
+                }
             }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar pet: " + e.getMessage(), e);
         }
         return null;
     }
 
     public ArrayList<Pet> listar() {
+        String sql = SELECT_PET + " ORDER BY p.id";
+        ArrayList<Pet> pets = new ArrayList<>();
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                pets.add(montarPet(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar pets: " + e.getMessage(), e);
+        }
         return pets;
     }
 
-    // substitui o pet de id informado. Retorna false se não encontrou
+    // altera o pet de id informado. Retorna false se não encontrou
     public boolean alterar(int id, Pet novo) {
-        for (int i = 0; i < pets.size(); i++) {
-            if (pets.get(i).getId() == id) {
-                novo.setId(id);
-                pets.set(i, novo);
-                return true;
-            }
+        String sql = "UPDATE pet SET nome = ?, especie = ?, raca = ?, nascimento = ?, id_cliente = ? "
+                + "WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            preencherCampos(ps, novo, 1);
+            ps.setInt(6, id);
+            novo.setId(id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao alterar pet: " + e.getMessage(), e);
         }
-        return false;
     }
 
-    // remove o pet de id informado. Retorna false se não encontrou
+    // remove o pet de id informado. Retorna false se não encontrou.
+    // o banco não deixa apagar um pet que já tem serviços prestados (chave estrangeira)
     public boolean remover(int id) {
-        Pet pet = buscarPorId(id);
-        if (pet == null) {
-            return false;
+        String sql = "DELETE FROM pet WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw new IllegalArgumentException(
+                    "Não é possível apagar: o pet possui serviços prestados.");
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao remover pet: " + e.getMessage(), e);
         }
-        return pets.remove(pet);
     }
 
-    /**
-     * Carrega os pets iniciais a partir de um arquivo texto.
-     * Formato de cada linha: id;nome;especie;raca;nascimento (dd/MM/yyyy);idCliente
-     * A primeira linha é o cabeçalho. Os clientes precisam já ter sido carregados.
-     */
-    public void carregarDados(String caminho, ClienteRepository clienteRepository) {
-        InputStream entrada = getClass().getClassLoader().getResourceAsStream(caminho);
+    // preenche nome, especie, raca, nascimento e id_cliente a partir da posição inicial
+    private void preencherCampos(PreparedStatement ps, Pet pet, int inicio) throws SQLException {
+        ps.setString(inicio, pet.getNome());
+        ps.setString(inicio + 1, pet.getEspecie().name());
+        ps.setString(inicio + 2, pet.getRaca());
+        ps.setObject(inicio + 3, pet.getNascimento());
+        ps.setInt(inicio + 4, pet.getCliente().getId());
+    }
 
-        try {
-            if (entrada == null) {
-                entrada = new FileInputStream(caminho);
-            }
-        } catch (FileNotFoundException e) {
-            System.out.println("Arquivo de pets não encontrado: " + caminho);
-            return;
-        }
-
-        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-        try (BufferedReader leitor = new BufferedReader(
-                new InputStreamReader(entrada, StandardCharsets.UTF_8))) {
-
-            String linha = leitor.readLine(); // ignora o cabeçalho
-
-            while ((linha = leitor.readLine()) != null) {
-                if (linha.isBlank()) {
-                    continue;
-                }
-                String[] campos = linha.split(";");
-                try {
-                    int id = Integer.parseInt(campos[0].trim());
-                    String nome = campos[1].trim();
-                    Especie especie = Especie.valueOf(campos[2].trim().toUpperCase());
-                    String raca = campos[3].trim();
-                    LocalDate nascimento = LocalDate.parse(campos[4].trim(), formato);
-                    int idCliente = Integer.parseInt(campos[5].trim());
-
-                    Cliente cliente = clienteRepository.buscarPorId(idCliente);
-                    if (cliente == null) {
-                        System.out.println("Cliente inexistente, linha ignorada: " + linha);
-                        continue;
-                    }
-                    // o construtor de Pet recebe o cliente antes do nascimento
-                    pets.add(new Pet(id, nome, especie, raca, cliente, nascimento));
-
-                } catch (ArrayIndexOutOfBoundsException | DateTimeParseException
-                    | IllegalArgumentException e) {
-                    System.out.println("Linha inválida ignorada: " + linha);
-                   }
-                 }
-        } catch (IOException e) {
-            System.out.println("Erro ao ler o arquivo de pets: " + e.getMessage());
-        }
+    // monta um Pet (com o seu cliente) a partir da linha atual do ResultSet
+    static Pet montarPet(ResultSet rs) throws SQLException {
+        return new Pet(
+                rs.getInt("pet_id"),
+                rs.getString("pet_nome"),
+                Especie.valueOf(rs.getString("especie")),
+                rs.getString("raca"),
+                ClienteRepository.montarCliente(rs),
+                rs.getObject("nascimento", LocalDate.class));
     }
 }

@@ -2,114 +2,116 @@ package repository;
 
 import model.Cliente;
 
-import java.io.BufferedReader;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
 import java.util.ArrayList;
 
 /**
  * Camada de persistência dos clientes.
- * Nesta versão os dados ficam armazenados em um ArrayList.
+ * Os dados ficam salvos na tabela "cliente" do MySQL.
  */
 public class ClienteRepository {
 
-    private ArrayList<Cliente> clientes;
+    private static final String SELECT_CLIENTE =
+            "SELECT id AS cliente_id, nome AS cliente_nome, telefone AS cliente_telefone FROM cliente";
 
-    // próximo código a ser gerado automaticamente (sequencial)
-    private int proximoId;
-
-    public ClienteRepository() {
-        // o construtor instancia a estrutura de dados interna
-        this.clientes = new ArrayList<>();
-        this.proximoId = 1;
-    }
-
-    // gera o próximo código sequencial para um novo cliente
-    public int gerarId() {
-        return proximoId;
-    }
-
-    // adiciona o cliente e mantém o próximo código sempre acima do maior já usado
+    // insere o cliente; o código é gerado pelo banco (AUTO_INCREMENT) e gravado no objeto
     public void adicionar(Cliente cliente) {
-        clientes.add(cliente);
-        if (cliente.getId() >= proximoId) {
-            proximoId = cliente.getId() + 1;
+        String sql = "INSERT INTO cliente (nome, telefone) VALUES (?, ?)";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(1, cliente.getNome());
+            ps.setString(2, cliente.getTelefone());
+            ps.executeUpdate();
+
+            try (ResultSet chaves = ps.getGeneratedKeys()) {
+                if (chaves.next()) {
+                    cliente.setId(chaves.getInt(1));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao adicionar cliente: " + e.getMessage(), e);
         }
     }
 
     // retorna o cliente com o id informado ou null caso não exista
     public Cliente buscarPorId(int id) {
-        for (Cliente cliente : clientes) {
-            if (cliente.getId() == id) {
-                return cliente;
+        String sql = SELECT_CLIENTE + " WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return montarCliente(rs);
+                }
             }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar cliente: " + e.getMessage(), e);
         }
         return null;
     }
 
     public ArrayList<Cliente> listar() {
+        String sql = SELECT_CLIENTE + " ORDER BY id";
+        ArrayList<Cliente> clientes = new ArrayList<>();
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                clientes.add(montarCliente(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar clientes: " + e.getMessage(), e);
+        }
         return clientes;
     }
 
-    // substitui o cliente de id informado. Retorna false se não encontrou
+    // altera o cliente de id informado. Retorna false se não encontrou
     public boolean alterar(int id, Cliente novo) {
-        for (int i = 0; i < clientes.size(); i++) {
-            if (clientes.get(i).getId() == id) {
-                novo.setId(id);
-                clientes.set(i, novo);
-                return true;
-            }
+        String sql = "UPDATE cliente SET nome = ?, telefone = ? WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, novo.getNome());
+            ps.setString(2, novo.getTelefone());
+            ps.setInt(3, id);
+            novo.setId(id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao alterar cliente: " + e.getMessage(), e);
         }
-        return false;
     }
 
     // remove o cliente de id informado. Retorna false se não encontrou.
-    // usa removeIf com o id para não chamar o equals() de Cliente
+    // o banco não deixa apagar um cliente que ainda tem pets (chave estrangeira)
     public boolean remover(int id) {
-        return clientes.removeIf(cliente -> cliente.getId() == id);
+        String sql = "DELETE FROM cliente WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw new IllegalArgumentException(
+                    "Não é possível apagar: o cliente possui pets cadastrados.");
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao remover cliente: " + e.getMessage(), e);
+        }
     }
 
-    /**
-     * Carrega os clientes iniciais a partir de um arquivo texto.
-     * Formato de cada linha: id;nome;telefone (a primeira linha é o cabeçalho).
-     */
-    public void carregarDados(String caminho) {
-        InputStream entrada = getClass().getClassLoader().getResourceAsStream(caminho);
-
-        try {
-            if (entrada == null) {
-                entrada = new FileInputStream(caminho);
-            }
-        } catch (FileNotFoundException e) {
-            System.out.println("Arquivo de clientes não encontrado: " + caminho);
-            return;
-        }
-
-        try (BufferedReader leitor = new BufferedReader(
-                new InputStreamReader(entrada, StandardCharsets.UTF_8))) {
-
-            String linha = leitor.readLine(); // ignora o cabeçalho
-
-            while ((linha = leitor.readLine()) != null) {
-                if (linha.isBlank()) {
-                    continue;
-                }
-                String[] campos = linha.split(";");
-                try {
-                    int id = Integer.parseInt(campos[0].trim());
-                    String nome = campos[1].trim();
-                    String telefone = campos[2].trim();
-                    adicionar(new Cliente(id, nome, telefone));
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-                    System.out.println("Linha inválida ignorada: " + linha);
-                }
-            }
-        } catch (IOException e) {
-            System.out.println("Erro ao ler o arquivo de clientes: " + e.getMessage());
-        }
+    // monta um Cliente a partir da linha atual do ResultSet
+    // (usado também pelos outros repositories, por isso as colunas têm apelidos)
+    static Cliente montarCliente(ResultSet rs) throws SQLException {
+        return new Cliente(
+                rs.getInt("cliente_id"),
+                rs.getString("cliente_nome"),
+                rs.getString("cliente_telefone"));
     }
 }

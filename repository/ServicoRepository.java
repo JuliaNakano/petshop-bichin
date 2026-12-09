@@ -1,178 +1,144 @@
-
 package repository;
 
 import model.Servico;
-import model.ServicoInterno;
 import model.ServicoExterno;
+import model.ServicoInterno;
 
-import java.io.BufferedReader;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Types;
 import java.util.ArrayList;
 
 /**
  * Camada de persistência dos serviços.
- * Os serviços são armazenados em um ArrayList.
- * Aceita serviços internos e externos por meio de herança.
+ * Os dados ficam salvos na tabela "servico" do MySQL.
+ * A coluna "tipo" diz se o serviço é interno (1) ou externo (2).
  */
 public class ServicoRepository {
 
-    private ArrayList<Servico> servicos;
+    private static final int TIPO_INTERNO = 1;
+    private static final int TIPO_EXTERNO = 2;
 
-    public ServicoRepository() {
-        this.servicos = new ArrayList<>();
-    }
+    // colunas do serviço, com apelidos (reaproveitado em ServicoPrestadoRepository)
+    static final String COLUNAS_SERVICO =
+            "s.id AS servico_id, s.tipo, s.descricao, s.valor, s.crmv, s.valor_terceirizado";
 
-    // Adiciona um serviço (interno ou externo).
+    private static final String SELECT_SERVICO = "SELECT " + COLUNAS_SERVICO + " FROM servico s";
+
+    // adiciona um serviço (interno ou externo)
     public void adicionar(Servico servico) {
-        servicos.add(servico);
+        String sql = "INSERT INTO servico (id, tipo, descricao, valor, crmv, valor_terceirizado) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, servico.getId());
+            preencherCampos(ps, servico, 2);
+            ps.executeUpdate();
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw new IllegalArgumentException("Já existe um serviço com esse código.");
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao adicionar serviço: " + e.getMessage(), e);
+        }
     }
 
-    // Busca um serviço pelo seu código.
+    // busca um serviço pelo seu código; null se não existir
     public Servico buscarPorId(int id) {
-        for (Servico servico : servicos) {
-            if (servico.getId() == id) {
-                return servico;
+        String sql = SELECT_SERVICO + " WHERE s.id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return montarServico(rs);
+                }
             }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar serviço: " + e.getMessage(), e);
         }
         return null;
     }
 
-    // Retorna a lista de serviços.
     public ArrayList<Servico> listar() {
+        String sql = SELECT_SERVICO + " ORDER BY s.id";
+        ArrayList<Servico> servicos = new ArrayList<>();
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                servicos.add(montarServico(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar serviços: " + e.getMessage(), e);
+        }
         return servicos;
     }
 
-    // Altera um serviço existente.
+    // altera um serviço existente (pode inclusive trocar o tipo). Retorna false se não encontrou
     public boolean alterar(int id, Servico novo) {
-        for (int i = 0; i < servicos.size(); i++) {
+        String sql = "UPDATE servico SET tipo = ?, descricao = ?, valor = ?, crmv = ?, "
+                + "valor_terceirizado = ? WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            if (servicos.get(i).getId() == id) {
-                novo.setId(id);
-                servicos.set(i, novo);
-                return true;
-            }
+            preencherCampos(ps, novo, 1);
+            ps.setInt(6, id);
+            novo.setId(id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao alterar serviço: " + e.getMessage(), e);
         }
-        return false;
     }
 
-    // Remove um serviço pelo código.
+    // remove um serviço pelo código. Retorna false se não encontrou.
+    // o banco não deixa apagar um serviço que já foi prestado (chave estrangeira)
     public boolean remover(int id) {
-        Servico servico = buscarPorId(id);
+        String sql = "DELETE FROM servico WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-        if (servico == null) {
-            return false;
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw new IllegalArgumentException(
+                    "Não é possível apagar: o serviço já foi prestado a algum pet.");
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao remover serviço: " + e.getMessage(), e);
         }
-
-        return servicos.remove(servico);
     }
 
-    /**
-     * Carrega os serviços de um arquivo texto.
-     *
-     * Formato:
-     * 1;id;descricao;valor;crmv
-     * 2;id;descricao;valor;valorTerceirizado
-     *
-     * Tipo 1 = Serviço Interno
-     * Tipo 2 = Serviço Externo
-     */
-    public void carregarDados(String caminho) {
+    // preenche tipo, descricao, valor, crmv e valor_terceirizado a partir da posição inicial
+    private void preencherCampos(PreparedStatement ps, Servico servico, int inicio) throws SQLException {
+        ps.setString(inicio + 1, servico.getDescricao());
+        ps.setDouble(inicio + 2, servico.getValor());
 
-        InputStream entrada = getClass()
-                .getClassLoader()
-                .getResourceAsStream(caminho);
-
-        try {
-            if (entrada == null) {
-                entrada = new FileInputStream(caminho);
-            }
-        } catch (FileNotFoundException e) {
-            System.out.println(
-                    "Arquivo de serviços não encontrado: " + caminho
-            );
-            return;
+        if (servico instanceof ServicoInterno) {
+            ps.setInt(inicio, TIPO_INTERNO);
+            ps.setString(inicio + 3, ((ServicoInterno) servico).getCrmv());
+            ps.setNull(inicio + 4, Types.DECIMAL);
+        } else if (servico instanceof ServicoExterno) {
+            ps.setInt(inicio, TIPO_EXTERNO);
+            ps.setNull(inicio + 3, Types.VARCHAR);
+            ps.setDouble(inicio + 4, ((ServicoExterno) servico).getValorTerceirizado());
+        } else {
+            throw new IllegalArgumentException("Tipo de serviço desconhecido.");
         }
+    }
 
-        try (BufferedReader leitor = new BufferedReader(
-                new InputStreamReader(
-                        entrada,
-                        StandardCharsets.UTF_8))) {
+    // monta um ServicoInterno ou ServicoExterno a partir da linha atual do ResultSet
+    static Servico montarServico(ResultSet rs) throws SQLException {
+        int id = rs.getInt("servico_id");
+        String descricao = rs.getString("descricao");
+        double valor = rs.getDouble("valor");
 
-            String linha = leitor.readLine(); // Ignora o cabeçalho.
-
-            while ((linha = leitor.readLine()) != null) {
-
-                if (linha.isBlank()) {
-                    continue;
-                }
-
-                try {
-                    String[] campos = linha.split(";", -1);
-
-                    int tipo = Integer.parseInt(campos[0].trim());
-                    int id = Integer.parseInt(campos[1].trim());
-
-                    String descricao = campos[2].trim();
-
-                    double valor = Double.parseDouble(
-                            campos[3].trim().replace(",", ".")
-                    );
-
-                    Servico servico;
-
-                    if (tipo == 1) {
-
-                        String crmv = campos[4].trim();
-
-                        servico = new ServicoInterno(
-                                id,
-                                descricao,
-                                valor,
-                                crmv
-                        );
-
-                    } else if (tipo == 2) {
-
-                        double valorTerceirizado = Double.parseDouble(
-                                campos[4].trim().replace(",", ".")
-                        );
-
-                        servico = new ServicoExterno(
-                                id,
-                                descricao,
-                                valor,
-                                valorTerceirizado
-                        );
-
-                    } else {
-                        System.out.println(
-                                "Tipo de serviço inválido: " + linha
-                        );
-                        continue;
-                    }
-
-                    servicos.add(servico);
-
-                } catch (NumberFormatException |
-                         ArrayIndexOutOfBoundsException e) {
-
-                    System.out.println(
-                            "Linha inválida ignorada: " + linha
-                    );
-                }
-            }
-
-        } catch (IOException e) {
-
-            System.out.println(
-                    "Erro ao ler o arquivo de serviços: "
-                            + e.getMessage()
-            );
+        if (rs.getInt("tipo") == TIPO_INTERNO) {
+            return new ServicoInterno(id, descricao, valor, rs.getString("crmv"));
         }
+        return new ServicoExterno(id, descricao, valor, rs.getDouble("valor_terceirizado"));
     }
 }

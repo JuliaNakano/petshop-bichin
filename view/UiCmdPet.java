@@ -150,10 +150,15 @@ public class UiCmdPet {
 
     private void apagar() {
         int id = lerInteiro("Código do pet a apagar: ");
-        if (controller.remover(id)) {
-            System.out.println("Pet removido com sucesso!");
-        } else {
-            System.out.println("Pet não encontrado.");
+        try {
+            if (controller.remover(id)) {
+                System.out.println("Pet removido com sucesso!");
+            } else {
+                System.out.println("Pet não encontrado.");
+            }
+        } catch (IllegalArgumentException e) {
+            // o pet já tem serviços prestados
+            System.out.println("Erro: " + e.getMessage());
         }
     }
 
