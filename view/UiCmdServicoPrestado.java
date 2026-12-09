@@ -1,5 +1,8 @@
 package view;
 
+import exception.PersistenciaException;
+import exception.RegraNegocioException;
+
 import controller.ClienteController;
 import controller.PetController;
 import controller.ServicoController;
@@ -59,18 +62,24 @@ public class UiCmdServicoPrestado {
             System.out.println("0 - Voltar");
             opcao = lerInteiro("Escolha uma opção: ");
 
-            switch (opcao) {
-                case 1 -> listar();
-                case 2 -> buscar();
-                case 3 -> adicionar();
-                case 4 -> apagar();
-                case 5 -> servicosPorPeriodo();
-                case 6 -> animaisDoDono();
-                case 7 -> maiorValor();
-                case 8 -> servicosDoCliente();
-                case 0 -> System.out.println("Voltando ao menu principal...");
-                default -> System.out.println("Opção inválida!");
+            try {
+                switch (opcao) {
+                    case 1 -> listar();
+                    case 2 -> buscar();
+                    case 3 -> adicionar();
+                    case 4 -> apagar();
+                    case 5 -> servicosPorPeriodo();
+                    case 6 -> animaisDoDono();
+                    case 7 -> maiorValor();
+                    case 8 -> servicosDoCliente();
+                    case 0 -> System.out.println("Voltando ao menu principal...");
+                    default -> System.out.println("Opção inválida!");
+                }            } catch (RegraNegocioException e) {
+                System.out.println("Regra não permitida: " + e.getMessage());
+            } catch (PersistenciaException e) {
+                System.out.println("Problema ao acessar o banco: " + e.getMessage());
             }
+
         } while (opcao != 0);
     }
 
