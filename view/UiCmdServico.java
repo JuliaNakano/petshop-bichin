@@ -80,13 +80,7 @@ public class UiCmdServico {
             return;
         }
 
-        int id = lerInteiro("Código do serviço: ");
-
-        if (controller.buscar(id) != null) {
-            System.out.println("Já existe um serviço com esse código.");
-            return;
-        }
-
+        // o código é gerado automaticamente pelo sistema
         System.out.print("Descrição: ");
         String descricao = teclado.nextLine();
 
@@ -102,8 +96,7 @@ public class UiCmdServico {
             valorTerceirizado = lerDouble("Valor do serviço terceirizado: R$ ");
         }
 
-        controller.adicionar(
-                id,
+        Servico servico = controller.adicionar(
                 descricao,
                 valor,
                 serv,
@@ -111,7 +104,7 @@ public class UiCmdServico {
                 valorTerceirizado
         );
 
-        System.out.println("Serviço cadastrado com sucesso!");
+        System.out.println("Serviço cadastrado com sucesso! Código gerado: " + servico.getId());
     }
 //alterando o metodo alterar para receber serv inter vs externo
     private void alterar() {

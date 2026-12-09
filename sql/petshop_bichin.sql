@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS cliente (
 
 
 CREATE TABLE IF NOT EXISTS pet (
-    id          INT          NOT NULL,
+    id          INT          NOT NULL AUTO_INCREMENT,
     nome        VARCHAR(100) NOT NULL,
     especie     ENUM('CAO', 'GATO', 'PASSARO', 'PEIXE') NOT NULL,
     raca        VARCHAR(60),
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS pet (
 
 
 CREATE TABLE IF NOT EXISTS servico (
-    id                  INT            NOT NULL,
+    id                  INT            NOT NULL AUTO_INCREMENT,
     tipo                TINYINT        NOT NULL,
     descricao           VARCHAR(100)   NOT NULL,
     valor               DECIMAL(10, 2) NOT NULL,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS servico (
 
 
 CREATE TABLE IF NOT EXISTS servico_prestado (
-    id             INT            NOT NULL,
+    id             INT            NOT NULL AUTO_INCREMENT,
     id_pet         INT            NOT NULL,
     id_servico     INT            NOT NULL,
     valor_cobrado  DECIMAL(10, 2) NOT NULL,

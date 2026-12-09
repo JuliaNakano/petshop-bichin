@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
@@ -28,18 +29,24 @@ public class ServicoPrestadoRepository {
             + " JOIN cliente c ON c.id = p.id_cliente"
             + " JOIN servico s ON s.id = sp.id_servico";
 
+    // insere o serviço prestado; o código é gerado pelo banco (AUTO_INCREMENT) e gravado no objeto
     public void adicionar(ServicoPrestado servicoPrestado) {
-        String sql = "INSERT INTO servico_prestado (id, id_pet, id_servico, valor_cobrado, data) "
-                + "VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO servico_prestado (id_pet, id_servico, valor_cobrado, data) "
+                + "VALUES (?, ?, ?, ?)";
         try (Connection conn = Conexao.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setInt(1, servicoPrestado.getId());
-            preencherCampos(ps, servicoPrestado, 2);
+            preencherCampos(ps, servicoPrestado, 1);
             ps.executeUpdate();
+
+            try (ResultSet chaves = ps.getGeneratedKeys()) {
+                if (chaves.next()) {
+                    servicoPrestado.setId(chaves.getInt(1));
+                }
+            }
         } catch (SQLIntegrityConstraintViolationException e) {
             throw new IllegalArgumentException(
-                    "Não foi possível salvar: código repetido ou pet/serviço inexistente.");
+                    "Não foi possível salvar: pet ou serviço inexistente.");
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao adicionar serviço prestado: " + e.getMessage(), e);
         }

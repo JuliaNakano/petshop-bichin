@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 
@@ -28,18 +29,21 @@ public class ServicoRepository {
 
     private static final String SELECT_SERVICO = "SELECT " + COLUNAS_SERVICO + " FROM servico s";
 
-    // adiciona um serviço (interno ou externo)
+    // adiciona um serviço (interno ou externo); o código é gerado pelo banco e gravado no objeto
     public void adicionar(Servico servico) {
-        String sql = "INSERT INTO servico (id, tipo, descricao, valor, crmv, valor_terceirizado) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO servico (tipo, descricao, valor, crmv, valor_terceirizado) "
+                + "VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = Conexao.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setInt(1, servico.getId());
-            preencherCampos(ps, servico, 2);
+            preencherCampos(ps, servico, 1);
             ps.executeUpdate();
-        } catch (SQLIntegrityConstraintViolationException e) {
-            throw new IllegalArgumentException("Já existe um serviço com esse código.");
+
+            try (ResultSet chaves = ps.getGeneratedKeys()) {
+                if (chaves.next()) {
+                    servico.setId(chaves.getInt(1));
+                }
+            }
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao adicionar serviço: " + e.getMessage(), e);
         }

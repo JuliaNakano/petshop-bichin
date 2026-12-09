@@ -21,8 +21,8 @@ public class ServicoController {
         this.repository = repository;
     }
 
-    public void adicionar(
-            int id,
+    // o código do serviço é gerado pelo banco (AUTO_INCREMENT); retorna o serviço criado
+    public Servico adicionar(
             String descricao,
             double valor,
             int tipo,
@@ -34,20 +34,20 @@ public class ServicoController {
 
         if (tipo == 1) {
             servico = new ServicoInterno(
-                    id, descricao, valor, responsavel
+                    0, descricao, valor, responsavel
             );
 
         } else if (tipo == 2) {
             servico = new ServicoExterno(
-                    id, descricao, valor, valorTerceirizado
+                    0, descricao, valor, valorTerceirizado
             );
 
         } else {
-            System.out.println("Tipo de serviço inválido!");
-            return;
+            throw new IllegalArgumentException("Tipo de serviço inválido!");
         }
 
         repository.adicionar(servico);
+        return servico;
     }
 
     public Servico buscar(int id) {

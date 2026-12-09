@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
@@ -26,17 +27,23 @@ public class PetRepository {
     private static final String SELECT_PET =
             "SELECT " + COLUNAS_PET + " FROM pet p JOIN cliente c ON c.id = p.id_cliente";
 
+    // insere o pet; o código é gerado pelo banco (AUTO_INCREMENT) e gravado no objeto
     public void adicionar(Pet pet) {
-        String sql = "INSERT INTO pet (id, nome, especie, raca, nascimento, id_cliente) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO pet (nome, especie, raca, nascimento, id_cliente) "
+                + "VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = Conexao.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setInt(1, pet.getId());
-            preencherCampos(ps, pet, 2);
+            preencherCampos(ps, pet, 1);
             ps.executeUpdate();
+
+            try (ResultSet chaves = ps.getGeneratedKeys()) {
+                if (chaves.next()) {
+                    pet.setId(chaves.getInt(1));
+                }
+            }
         } catch (SQLIntegrityConstraintViolationException e) {
-            throw new IllegalArgumentException("Já existe um pet com esse código.");
+            throw new IllegalArgumentException("Cliente não encontrado.");
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao adicionar pet: " + e.getMessage(), e);
         }

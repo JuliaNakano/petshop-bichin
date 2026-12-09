@@ -85,11 +85,7 @@ public class UiCmdPet {
     }
 
     private void adicionar() {
-        int id = lerInteiro("Código do pet: ");
-        if (controller.buscar(id) != null) {
-            System.out.println("Já existe um pet com esse código.");
-            return;
-        }
+        // o código é gerado automaticamente pelo sistema
         System.out.print("Nome: ");
         String nome = teclado.nextLine();
         System.out.print("Espécie: ");
@@ -102,8 +98,8 @@ public class UiCmdPet {
         int idCliente = obterCliente();
 
         try {
-            controller.adicionar(id, nome, especie, raca, nascimento, idCliente);
-            System.out.println("Pet cadastrado com sucesso!");
+            Pet pet = controller.adicionar(nome, especie, raca, nascimento, idCliente);
+            System.out.println("Pet cadastrado com sucesso! Código gerado: " + pet.getId());
         } catch (IllegalArgumentException e) {
             System.out.println("Erro: " + e.getMessage());
         }

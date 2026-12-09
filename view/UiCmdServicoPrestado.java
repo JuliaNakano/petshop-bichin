@@ -89,12 +89,7 @@ public class UiCmdServicoPrestado {
     }
 
     private void adicionar() {
-        int id = lerInteiro("Código do serviço prestado: ");
-        if (controller.buscar(id) != null) {
-            System.out.println("Já existe um serviço prestado com esse código.");
-            return;
-        }
-
+        // o código é gerado automaticamente pelo sistema
         int idPet = lerInteiro("Código do pet: ");
         Pet pet = controllerPet.buscar(idPet);
         if (pet == null) {
@@ -116,8 +111,8 @@ public class UiCmdServicoPrestado {
         LocalDate data = lerData("Data do serviço (dd/MM/yyyy): ");
 
         try {
-            controller.adicionar(id, idPet, idServico, valorCobrado, data);
-            System.out.println("Serviço prestado cadastrado com sucesso!");
+            ServicoPrestado sp = controller.adicionar(idPet, idServico, valorCobrado, data);
+            System.out.println("Serviço prestado cadastrado com sucesso! Código gerado: " + sp.getId());
         } catch (IllegalArgumentException e) {
             System.out.println("Erro: " + e.getMessage());
         }

@@ -27,12 +27,9 @@ public class ServicoPrestadoController {
         this.repositoryServico = repositoryServico;
     }
 
-    // monta o serviço prestado a partir dos ids informados e o adiciona
-    public void adicionar(int id, int idPet, int idServico, double valorCobrado, LocalDate data) {
-        if (service.buscarPorId(id) != null) {
-            throw new IllegalArgumentException("Já existe um serviço prestado com esse código.");
-        }
-
+    // monta o serviço prestado a partir dos ids informados e o adiciona.
+    // o código é gerado pelo banco (AUTO_INCREMENT); retorna o serviço prestado criado
+    public ServicoPrestado adicionar(int idPet, int idServico, double valorCobrado, LocalDate data) {
         Pet pet = repositoryPet.buscarPorId(idPet);
         if (pet == null) {
             throw new IllegalArgumentException("Pet não encontrado.");
@@ -43,7 +40,9 @@ public class ServicoPrestadoController {
             throw new IllegalArgumentException("Serviço não encontrado.");
         }
 
-        service.adicionar(new ServicoPrestado(id, pet, servico, valorCobrado, data));
+        ServicoPrestado servicoPrestado = new ServicoPrestado(0, pet, servico, valorCobrado, data);
+        service.adicionar(servicoPrestado);
+        return servicoPrestado;
     }
 
     public ServicoPrestado buscar(int id) {

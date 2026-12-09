@@ -23,21 +23,18 @@ public class PetController {
         this.repositoryCliente = repositoryCliente;
     }
 
-    // um pet só existe com um cliente (composição): o cliente precisa já estar cadastrado
-    public void adicionar(int id, String nome, Especie especie, String raca,
-                          LocalDate nascimento, int idCliente) {
-        if (repository.buscarPorId(id) != null) {
-            throw new IllegalArgumentException("Já existe um pet com esse código.");
-        }
-
+    // um pet só existe com um cliente (composição): o cliente precisa já estar cadastrado.
+    // o código do pet é gerado pelo banco (AUTO_INCREMENT); retorna o pet criado
+    public Pet adicionar(String nome, Especie especie, String raca,
+                         LocalDate nascimento, int idCliente) {
         Cliente cliente = repositoryCliente.buscarPorId(idCliente);
         if (cliente == null) {
             throw new IllegalArgumentException("Cliente não encontrado.");
         }
 
-        repository.adicionar(
-                new Pet(id, nome, especie, raca, cliente, nascimento)
-        );
+        Pet pet = new Pet(0, nome, especie, raca, cliente, nascimento);
+        repository.adicionar(pet);
+        return pet;
     }
 
     public Pet buscar(int id) {
