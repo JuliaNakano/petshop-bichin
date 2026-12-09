@@ -1,5 +1,7 @@
 package controller;
 
+import exception.RegraNegocioException;
+
 import model.Cliente;
 import model.Pet;
 import model.Servico;
@@ -30,17 +32,17 @@ public class ServicoPrestadoController {
     // monta o serviço prestado a partir dos ids informados e o adiciona
     public void adicionar(int id, int idPet, int idServico, double valorCobrado, LocalDate data) {
         if (service.buscarPorId(id) != null) {
-            throw new IllegalArgumentException("Já existe um serviço prestado com esse código.");
+            throw new RegraNegocioException("Já existe um serviço prestado com esse código.");
         }
 
         Pet pet = repositoryPet.buscarPorId(idPet);
         if (pet == null) {
-            throw new IllegalArgumentException("Pet não encontrado.");
+            throw new RegraNegocioException("Pet não encontrado.");
         }
 
         Servico servico = repositoryServico.buscarPorId(idServico);
         if (servico == null) {
-            throw new IllegalArgumentException("Serviço não encontrado.");
+            throw new RegraNegocioException("Serviço não encontrado.");
         }
 
         service.adicionar(new ServicoPrestado(id, pet, servico, valorCobrado, data));
