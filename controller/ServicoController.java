@@ -1,6 +1,7 @@
 
 package controller;
 
+import exception.RegraNegocioException;
 import model.Servico;
 import model.ServicoInterno;
 import model.ServicoExterno;
@@ -43,8 +44,7 @@ public class ServicoController {
             );
 
         } else {
-            System.out.println("Tipo de serviço inválido!");
-            return;
+            throw new RegraNegocioException("Tipo de serviço inválido. Escolha 1 para interno ou 2 para externo.");
         }
 
         repository.adicionar(servico);
@@ -80,8 +80,7 @@ public class ServicoController {
             );
 
         } else {
-            System.out.println("Tipo de serviço inválido!");
-            return false;
+            throw new RegraNegocioException("Tipo de serviço inválido. Escolha 1 para interno ou 2 para externo.");
         }
 
         return repository.alterar(id, servico);
