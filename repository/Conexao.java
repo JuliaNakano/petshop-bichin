@@ -32,8 +32,8 @@ public class Conexao {
                     + "Copie o db.properties.exemplo e preencha sua senha.");
         }
         url = config.getProperty("db.url", "jdbc:mysql://localhost:3306/petshop_bichin");
-        usuario = config.getProperty("db.usuario", "root");
-        senha = config.getProperty("db.senha", "root");
+        usuario = config.getProperty("db.usuario", "petshop_app");
+        senha = config.getProperty("db.senha", "Petshop@2026!");
     }
 
     // impede instanciar a classe: use Conexao.conectar()
