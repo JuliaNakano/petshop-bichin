@@ -1,5 +1,7 @@
 package repository;
 
+import exception.PersistenciaException;
+
 import model.Cliente;
 
 import java.sql.Connection;
@@ -35,7 +37,7 @@ public class ClienteRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao adicionar cliente: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao adicionar cliente: " + e.getMessage(), e);
         }
     }
 
@@ -52,7 +54,7 @@ public class ClienteRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar cliente: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao buscar cliente: " + e.getMessage(), e);
         }
         return null;
     }
@@ -68,7 +70,7 @@ public class ClienteRepository {
                 clientes.add(montarCliente(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao listar clientes: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao listar clientes: " + e.getMessage(), e);
         }
         return clientes;
     }
@@ -85,7 +87,7 @@ public class ClienteRepository {
             novo.setId(id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao alterar cliente: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao alterar cliente: " + e.getMessage(), e);
         }
     }
 
@@ -102,7 +104,7 @@ public class ClienteRepository {
             throw new IllegalArgumentException(
                     "Não é possível apagar: o cliente possui pets cadastrados.");
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao remover cliente: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao remover cliente: " + e.getMessage(), e);
         }
     }
 

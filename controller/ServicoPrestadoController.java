@@ -1,5 +1,7 @@
 package controller;
 
+import exception.RegraNegocioException;
+
 import model.Cliente;
 import model.Pet;
 import model.Servico;
@@ -32,12 +34,12 @@ public class ServicoPrestadoController {
     public ServicoPrestado adicionar(int idPet, int idServico, double valorCobrado, LocalDate data) {
         Pet pet = repositoryPet.buscarPorId(idPet);
         if (pet == null) {
-            throw new IllegalArgumentException("Pet não encontrado.");
+            throw new RegraNegocioException("Pet não encontrado.");
         }
 
         Servico servico = repositoryServico.buscarPorId(idServico);
         if (servico == null) {
-            throw new IllegalArgumentException("Serviço não encontrado.");
+            throw new RegraNegocioException("Serviço não encontrado.");
         }
 
         ServicoPrestado servicoPrestado = new ServicoPrestado(0, pet, servico, valorCobrado, data);

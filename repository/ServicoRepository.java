@@ -1,5 +1,7 @@
 package repository;
 
+import exception.PersistenciaException;
+
 import model.Servico;
 import model.ServicoExterno;
 import model.ServicoInterno;
@@ -45,7 +47,7 @@ public class ServicoRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao adicionar serviço: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao adicionar serviço: " + e.getMessage(), e);
         }
     }
 
@@ -62,7 +64,7 @@ public class ServicoRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar serviço: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao buscar serviço: " + e.getMessage(), e);
         }
         return null;
     }
@@ -78,7 +80,7 @@ public class ServicoRepository {
                 servicos.add(montarServico(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao listar serviços: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao listar serviços: " + e.getMessage(), e);
         }
         return servicos;
     }
@@ -95,7 +97,7 @@ public class ServicoRepository {
             novo.setId(id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao alterar serviço: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao alterar serviço: " + e.getMessage(), e);
         }
     }
 
@@ -112,7 +114,7 @@ public class ServicoRepository {
             throw new IllegalArgumentException(
                     "Não é possível apagar: o serviço já foi prestado a algum pet.");
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao remover serviço: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao remover serviço: " + e.getMessage(), e);
         }
     }
 

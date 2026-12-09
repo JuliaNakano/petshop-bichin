@@ -1,5 +1,8 @@
 package view;
 
+import exception.PersistenciaException;
+import exception.RegraNegocioException;
+
 import controller.ClienteController;
 import model.Cliente;
 
@@ -30,21 +33,27 @@ public class UiCmdCliente {
             System.out.println("\n===== CLIENTES =====");
             System.out.println("1 - Listar");
             System.out.println("2 - Buscar por código");
-            System.out.println("3 - Adicionar");
-            System.out.println("4 - Alterar");
-            System.out.println("5 - Apagar");
+            System.out.println("3 - Alterar");
+            System.out.println("4 - Apagar");
             System.out.println("0 - Voltar");
+            // não há opção de adicionar: um cliente só é criado junto com o seu pet (composição),
+            // pelo cadastro de pets
             opcao = lerInteiro("Escolha uma opção: ");
 
-            switch (opcao) {
-                case 1 -> listar();
-                case 2 -> buscar();
-                case 3 -> adicionar();
-                case 4 -> alterar();
-                case 5 -> apagar();
-                case 0 -> System.out.println("Voltando ao menu principal...");
-                default -> System.out.println("Opção inválida!");
+            try {
+                switch (opcao) {
+                    case 1 -> listar();
+                    case 2 -> buscar();
+                    case 3 -> alterar();
+                    case 4 -> apagar();
+                    case 0 -> System.out.println("Voltando ao menu principal...");
+                    default -> System.out.println("Opção inválida!");
+                }            } catch (RegraNegocioException e) {
+                System.out.println("Regra não permitida: " + e.getMessage());
+            } catch (PersistenciaException e) {
+                System.out.println("Problema ao acessar o banco: " + e.getMessage());
             }
+
         } while (opcao != 0);
     }
 
@@ -69,16 +78,6 @@ public class UiCmdCliente {
         }
     }
 
-    private void adicionar() {
-        // o código é gerado automaticamente pelo sistema
-        System.out.print("Nome: ");
-        String nome = teclado.nextLine();
-        String telefone = lerTelefone();
-
-        Cliente cliente = controller.adicionar(nome, telefone);
-        System.out.println("Cliente cadastrado com sucesso! Código gerado: " + cliente.getId());
-    }
-
     private void alterar() {
         int id = lerInteiro("Código do cliente a alterar: ");
         Cliente atual = controller.buscar(id);
@@ -100,10 +99,15 @@ public class UiCmdCliente {
 
     private void apagar() {
         int id = lerInteiro("Código do cliente a apagar: ");
-        if (controller.remover(id)) {
-            System.out.println("Cliente removido com sucesso!");
-        } else {
-            System.out.println("Cliente não encontrado.");
+        try {
+            if (controller.remover(id)) {
+                System.out.println("Cliente removido com sucesso!");
+            } else {
+                System.out.println("Cliente não encontrado.");
+            }
+        } catch (IllegalArgumentException e) {
+            // o cliente ainda possui pets cadastrados
+            System.out.println("Erro: " + e.getMessage());
         }
     }
 

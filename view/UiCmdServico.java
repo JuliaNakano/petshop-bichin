@@ -1,5 +1,8 @@
 package view;
 
+import exception.PersistenciaException;
+import exception.RegraNegocioException;
+
 
 import controller.ServicoController;
 import model.Servico;
@@ -34,15 +37,21 @@ public class UiCmdServico {
             System.out.println("0 - Voltar");
             opcao = lerInteiro("Escolha uma opção: ");
 
-            switch (opcao) {
-                case 1 -> listar();
-                case 2 -> buscar();
-                case 3 -> adicionar();
-                case 4 -> alterar();
-                case 5 -> apagar();
-                case 0 -> System.out.println("Voltando ao menu principal...");
-                default -> System.out.println("Opção inválida!");
+            try {
+                switch (opcao) {
+                    case 1 -> listar();
+                    case 2 -> buscar();
+                    case 3 -> adicionar();
+                    case 4 -> alterar();
+                    case 5 -> apagar();
+                    case 0 -> System.out.println("Voltando ao menu principal...");
+                    default -> System.out.println("Opção inválida!");
+                }            } catch (RegraNegocioException e) {
+                System.out.println("Regra não permitida: " + e.getMessage());
+            } catch (PersistenciaException e) {
+                System.out.println("Problema ao acessar o banco: " + e.getMessage());
             }
+
         } while (opcao != 0);
     }
 
@@ -106,7 +115,7 @@ public class UiCmdServico {
 
         System.out.println("Serviço cadastrado com sucesso! Código gerado: " + servico.getId());
     }
-//alterando o metodo alterar para receber serv inter vs externo
+    //alterando o metodo alterar para receber serv inter vs externo
     private void alterar() {
         int id = lerInteiro("Código do serviço a alterar: ");
 

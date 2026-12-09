@@ -1,4 +1,6 @@
 package service;
+
+import exception.RegraNegocioException;
 import model.Cliente;
 import model.Pet;
 import model.ServicoPrestado;
@@ -17,11 +19,11 @@ public class ServicoPrestadoService {
     public void adicionar(ServicoPrestado servicoPrestado) {
         if (servicoPrestado.getData() == null
                 || servicoPrestado.getData().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException(
+            throw new RegraNegocioException(
                     "Não é permitido cadastrar um serviço prestado no passado.");
         }
         if (servicoPrestado.getValorCobrado() < 0) {
-            throw new IllegalArgumentException(
+            throw new RegraNegocioException(
                     "O valor cobrado não pode ser negativo.");
         }
         repository.adicionar(servicoPrestado);

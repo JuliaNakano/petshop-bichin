@@ -1,5 +1,7 @@
 package repository;
 
+import exception.PersistenciaException;
+
 import model.Especie;
 import model.Pet;
 
@@ -45,7 +47,7 @@ public class PetRepository {
         } catch (SQLIntegrityConstraintViolationException e) {
             throw new IllegalArgumentException("Cliente não encontrado.");
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao adicionar pet: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao adicionar pet: " + e.getMessage(), e);
         }
     }
 
@@ -62,7 +64,7 @@ public class PetRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar pet: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao buscar pet: " + e.getMessage(), e);
         }
         return null;
     }
@@ -78,7 +80,7 @@ public class PetRepository {
                 pets.add(montarPet(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao listar pets: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao listar pets: " + e.getMessage(), e);
         }
         return pets;
     }
@@ -95,7 +97,7 @@ public class PetRepository {
             novo.setId(id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao alterar pet: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao alterar pet: " + e.getMessage(), e);
         }
     }
 
@@ -112,7 +114,7 @@ public class PetRepository {
             throw new IllegalArgumentException(
                     "Não é possível apagar: o pet possui serviços prestados.");
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao remover pet: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao remover pet: " + e.getMessage(), e);
         }
     }
 

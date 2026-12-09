@@ -1,5 +1,7 @@
 package repository;
 
+import exception.PersistenciaException;
+
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.sql.Connection;
@@ -53,7 +55,7 @@ public class Conexao {
         try {
             return DriverManager.getConnection(url, usuario, senha);
         } catch (SQLException e) {
-            throw new RuntimeException("Falha na conexão com o banco de dados: " + e.getMessage(), e);
+            throw new PersistenciaException("Falha na conexão com o banco de dados: " + e.getMessage(), e);
         }
     }
 

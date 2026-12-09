@@ -21,8 +21,7 @@ public class Main {
         /*
          * ========================================
          * BANCO DE DADOS
-         * Sem conexão com o MySQL o sistema não tem onde salvar, então encerra.
-         * ========================================
+         * Sem conexão com o MySQL o sistema não tem onde salvar, então encerra.==========================
          */
         if (!Conexao.testarConexao()) {
             System.out.println("Verifique se o MySQL está ligado, se o banco foi criado "

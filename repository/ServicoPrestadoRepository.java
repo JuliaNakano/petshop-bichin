@@ -1,5 +1,7 @@
 package repository;
 
+import exception.PersistenciaException;
+
 import model.Cliente;
 import model.Pet;
 import model.ServicoPrestado;
@@ -48,7 +50,7 @@ public class ServicoPrestadoRepository {
             throw new IllegalArgumentException(
                     "Não foi possível salvar: pet ou serviço inexistente.");
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao adicionar serviço prestado: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao adicionar serviço prestado: " + e.getMessage(), e);
         }
     }
 
@@ -75,7 +77,7 @@ public class ServicoPrestadoRepository {
             novo.setId(id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao alterar serviço prestado: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao alterar serviço prestado: " + e.getMessage(), e);
         }
     }
 
@@ -88,7 +90,7 @@ public class ServicoPrestadoRepository {
             ps.setInt(1, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao remover serviço prestado: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao remover serviço prestado: " + e.getMessage(), e);
         }
     }
 
@@ -122,7 +124,7 @@ public class ServicoPrestadoRepository {
                 return rs.next() ? rs.getDouble(1) : 0;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar maior valor: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao buscar maior valor: " + e.getMessage(), e);
         }
     }
 
@@ -144,7 +146,7 @@ public class ServicoPrestadoRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar animais do dono: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao buscar animais do dono: " + e.getMessage(), e);
         }
         return bichos;
     }
@@ -164,7 +166,7 @@ public class ServicoPrestadoRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Erro ao consultar serviços prestados: " + e.getMessage(), e);
+            throw new PersistenciaException("Erro ao consultar serviços prestados: " + e.getMessage(), e);
         }
         return resultado;
     }
