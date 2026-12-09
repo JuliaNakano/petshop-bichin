@@ -2,190 +2,180 @@ package repository;
 
 import model.Cliente;
 import model.Pet;
-import model.Servico;
 import model.ServicoPrestado;
 
-import java.io.BufferedReader;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
 /**
  * Camada de persistência dos serviços prestados.
- * Nesta versão os dados ficam armazenados em um ArrayList.
+ * Os dados ficam salvos na tabela "servico_prestado" do MySQL.
+ * As consultas fazem JOIN com pet, cliente e servico para montar os objetos completos.
  */
 public class ServicoPrestadoRepository {
 
-    private ArrayList<ServicoPrestado> servicosPrestados;
-
-    public ServicoPrestadoRepository() {
-        // o construtor instancia a estrutura de dados interna
-        this.servicosPrestados = new ArrayList<>();
-    }
+    private static final String SELECT_SERVICO_PRESTADO =
+            "SELECT sp.id AS sp_id, sp.valor_cobrado, sp.data, "
+            + PetRepository.COLUNAS_PET + ", "
+            + ServicoRepository.COLUNAS_SERVICO
+            + " FROM servico_prestado sp"
+            + " JOIN pet p ON p.id = sp.id_pet"
+            + " JOIN cliente c ON c.id = p.id_cliente"
+            + " JOIN servico s ON s.id = sp.id_servico";
 
     public void adicionar(ServicoPrestado servicoPrestado) {
-        servicosPrestados.add(servicoPrestado);
+        String sql = "INSERT INTO servico_prestado (id, id_pet, id_servico, valor_cobrado, data) "
+                + "VALUES (?, ?, ?, ?, ?)";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, servicoPrestado.getId());
+            preencherCampos(ps, servicoPrestado, 2);
+            ps.executeUpdate();
+        } catch (SQLIntegrityConstraintViolationException e) {
+            throw new IllegalArgumentException(
+                    "Não foi possível salvar: código repetido ou pet/serviço inexistente.");
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao adicionar serviço prestado: " + e.getMessage(), e);
+        }
     }
 
     public ArrayList<ServicoPrestado> listar() {
-        return servicosPrestados;
+        return consultar(SELECT_SERVICO_PRESTADO + " ORDER BY sp.id");
     }
 
     // retorna o serviço prestado com o id informado ou null caso não exista
     public ServicoPrestado buscarPorId(int id) {
-        for (ServicoPrestado sp : servicosPrestados) {
-            if (sp.getId() == id) {
-                return sp;
-            }
-        }
-        return null;
+        ArrayList<ServicoPrestado> resultado =
+                consultar(SELECT_SERVICO_PRESTADO + " WHERE sp.id = ?", id);
+        return resultado.isEmpty() ? null : resultado.get(0);
     }
 
-    // substitui o serviço prestado de id informado. Retorna false se não encontrou
+    // altera o serviço prestado de id informado. Retorna false se não encontrou
     public boolean alterar(int id, ServicoPrestado novo) {
-        for (int i = 0; i < servicosPrestados.size(); i++) {
-            if (servicosPrestados.get(i).getId() == id) {
-                novo.setId(id);
-                servicosPrestados.set(i, novo);
-                return true;
-            }
+        String sql = "UPDATE servico_prestado SET id_pet = ?, id_servico = ?, valor_cobrado = ?, data = ? "
+                + "WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            preencherCampos(ps, novo, 1);
+            ps.setInt(5, id);
+            novo.setId(id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao alterar serviço prestado: " + e.getMessage(), e);
         }
-        return false;
     }
 
     // remove o serviço prestado de id informado. Retorna false se não encontrou
     public boolean remover(int id) {
-        ServicoPrestado sp = buscarPorId(id);
-        if (sp == null) {
-            return false;
+        String sql = "DELETE FROM servico_prestado WHERE id = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao remover serviço prestado: " + e.getMessage(), e);
         }
-        return servicosPrestados.remove(sp);
     }
 
     // retorna os serviços prestados entre as duas datas (incluindo as extremidades)
     public ArrayList<ServicoPrestado> buscarPorPeriodo(LocalDate inicio, LocalDate fim) {
-        ArrayList<ServicoPrestado> resultado = new ArrayList<>();
-        for (ServicoPrestado sp : servicosPrestados) {
-            LocalDate data = sp.getData();
-            if (data != null && !data.isBefore(inicio) && !data.isAfter(fim)) {
-                resultado.add(sp);
-            }
-        }
-        return resultado;
+        return consultar(SELECT_SERVICO_PRESTADO + " WHERE sp.data BETWEEN ? AND ? ORDER BY sp.data",
+                inicio, fim);
     }
 
     // retorna os serviços prestados aos pets do cliente informado
     public ArrayList<ServicoPrestado> buscarPorCliente(Cliente cliente) {
-        ArrayList<ServicoPrestado> resultado = new ArrayList<>();
-        for (ServicoPrestado sp : servicosPrestados) {
-            if (pertenceAoCliente(sp, cliente)) {
-                resultado.add(sp);
-            }
+        if (cliente == null) {
+            return new ArrayList<>();
         }
-        return resultado;
+        return consultar(SELECT_SERVICO_PRESTADO + " WHERE c.id = ? ORDER BY sp.data",
+                cliente.getId());
     }
 
     // retorna o maior valor cobrado em um serviço dos pets do cliente (0 se não houver)
     public double maiorValorPorCliente(Cliente cliente) {
-        double maior = 0;
-        for (ServicoPrestado sp : servicosPrestados) {
-            if (pertenceAoCliente(sp, cliente) && sp.getValorCobrado() > maior) {
-                maior = sp.getValorCobrado();
-            }
+        if (cliente == null) {
+            return 0;
         }
-        return maior;
+        String sql = "SELECT COALESCE(MAX(sp.valor_cobrado), 0) FROM servico_prestado sp "
+                + "JOIN pet p ON p.id = sp.id_pet WHERE p.id_cliente = ?";
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, cliente.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getDouble(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar maior valor: " + e.getMessage(), e);
+        }
     }
 
     // retorna os pets atendidos (sem repetição) cujo dono tem o nome informado
     public ArrayList<Pet> buscarBichosPorNomeDono(String nomeDono) {
+        String sql = "SELECT DISTINCT " + PetRepository.COLUNAS_PET
+                + " FROM servico_prestado sp"
+                + " JOIN pet p ON p.id = sp.id_pet"
+                + " JOIN cliente c ON c.id = p.id_cliente"
+                + " WHERE c.nome LIKE ? ORDER BY p.id";
         ArrayList<Pet> bichos = new ArrayList<>();
-        String busca = nomeDono.trim().toLowerCase();
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-        for (ServicoPrestado sp : servicosPrestados) {
-            Pet pet = sp.getPet();
-            if (pet == null || pet.getCliente() == null || pet.getCliente().getNome() == null) {
-                continue;
+            ps.setString(1, "%" + nomeDono.trim() + "%");
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    bichos.add(PetRepository.montarPet(rs));
+                }
             }
-            boolean donoCorresponde = pet.getCliente().getNome().toLowerCase().contains(busca);
-            if (donoCorresponde && !bichos.contains(pet)) {
-                bichos.add(pet);
-            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao buscar animais do dono: " + e.getMessage(), e);
         }
         return bichos;
     }
 
-    // verifica se o pet do serviço pertence ao cliente (compara pelo id)
-    private boolean pertenceAoCliente(ServicoPrestado sp, Cliente cliente) {
-        return sp.getPet() != null
-                && sp.getPet().getCliente() != null
-                && cliente != null
-                && sp.getPet().getCliente().getId() == cliente.getId();
-    }
+    // executa um SELECT de serviços prestados com os parâmetros informados
+    private ArrayList<ServicoPrestado> consultar(String sql, Object... parametros) {
+        ArrayList<ServicoPrestado> resultado = new ArrayList<>();
+        try (Connection conn = Conexao.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-    /**
-     * Carrega os serviços prestados iniciais a partir de um arquivo texto.
-     * Formato de cada linha: id;idPet;idServico;valorCobrado;data (dd/MM/yyyy).
-     * A primeira linha é o cabeçalho. Os pets e serviços precisam já ter sido carregados.
-     */
-    
-
-
-    public void carregarDados(String caminho, PetRepository petRepository,ServicoRepository servicoRepository) {
-
-        InputStream entrada = getClass().getClassLoader().getResourceAsStream(caminho);
-
-        try {
-            if (entrada == null) {
-                entrada = new FileInputStream(caminho);
+            for (int i = 0; i < parametros.length; i++) {
+                ps.setObject(i + 1, parametros[i]);
             }
-        } catch (FileNotFoundException e) {
-            System.out.println("Arquivo de serviços prestados não encontrado: " + caminho);
-            return;
-        }
-
-        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-        try (BufferedReader leitor = new BufferedReader(
-                new InputStreamReader(entrada, StandardCharsets.UTF_8))) {
-
-            String linha = leitor.readLine(); // ignora o cabeçalho
-
-            while ((linha = leitor.readLine()) != null) {
-                if (linha.isBlank()) {
-                    continue;
-                }
-                String[] campos = linha.split(";");
-                try {
-                    int id = Integer.parseInt(campos[0].trim());
-                    int idPet = Integer.parseInt(campos[1].trim());
-                    int idServico = Integer.parseInt(campos[2].trim());
-                    double valor = Double.parseDouble(campos[3].trim().replace(",", "."));
-                    LocalDate data = LocalDate.parse(campos[4].trim(), formato);
-
-                    Pet pet = petRepository.buscarPorId(idPet);
-                    Servico servico = servicoRepository.buscarPorId(idServico);
-
-                    if (pet == null || servico == null) {
-                        System.out.println("Pet ou serviço inexistente, linha ignorada: " + linha);
-                        continue;
-                    }
-                    servicosPrestados.add(new ServicoPrestado(id, pet, servico, valor, data));
-
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException
-                         | DateTimeParseException e) {
-                    System.out.println("Linha inválida ignorada: " + linha);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    resultado.add(montarServicoPrestado(rs));
                 }
             }
-        } catch (IOException e) {
-            System.out.println("Erro ao ler o arquivo de serviços prestados: " + e.getMessage());
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao consultar serviços prestados: " + e.getMessage(), e);
         }
+        return resultado;
     }
-        
+
+    // preenche id_pet, id_servico, valor_cobrado e data a partir da posição inicial
+    private void preencherCampos(PreparedStatement ps, ServicoPrestado sp, int inicio) throws SQLException {
+        ps.setInt(inicio, sp.getPet().getId());
+        ps.setInt(inicio + 1, sp.getServico().getId());
+        ps.setDouble(inicio + 2, sp.getValorCobrado());
+        ps.setObject(inicio + 3, sp.getData());
+    }
+
+    private ServicoPrestado montarServicoPrestado(ResultSet rs) throws SQLException {
+        return new ServicoPrestado(
+                rs.getInt("sp_id"),
+                PetRepository.montarPet(rs),
+                ServicoRepository.montarServico(rs),
+                rs.getDouble("valor_cobrado"),
+                rs.getObject("data", LocalDate.class));
+    }
 }

@@ -3,6 +3,7 @@ import controller.PetController;
 import controller.ServicoController;
 import controller.ServicoPrestadoController;
 import repository.ClienteRepository;
+import repository.Conexao;
 import repository.PetRepository;
 import repository.ServicoPrestadoRepository;
 import repository.ServicoRepository;
@@ -19,27 +20,26 @@ public class Main {
 
         /*
          * ========================================
+         * BANCO DE DADOS
+         * Sem conexão com o MySQL o sistema não tem onde salvar, então encerra.
+         * ========================================
+         */
+        if (!Conexao.testarConexao()) {
+            System.out.println("Verifique se o MySQL está ligado, se o banco foi criado "
+                    + "(sql/petshop_bichin.sql) e se o db.properties está correto.");
+            return;
+        }
+
+        /*
+         * ========================================
          * REPOSITORIES (camada de persistência)
-         * Armazenam os dados em ArrayList e serão injetados nos controllers.
+         * Salvam e leem os dados no MySQL e serão injetados nos controllers.
          * ========================================
          */
         ClienteRepository clienteRepository = new ClienteRepository();
         PetRepository petRepository = new PetRepository();
         ServicoRepository servicoRepository = new ServicoRepository();
         ServicoPrestadoRepository servicoPrestadoRepository = new ServicoPrestadoRepository();
-
-        /*
-         * ========================================
-         * CARREGAMENTO DOS DADOS INICIAIS (arquivos texto)
-         * A ordem importa: pets precisam dos clientes, e serviços prestados
-         * precisam dos pets e dos serviços já carregados.
-         * ========================================
-         */
-        clienteRepository.carregarDados("dados/clientes.txt");
-        petRepository.carregarDados("dados/pets.txt", clienteRepository);
-        servicoRepository.carregarDados("dados/servico.txt");
-        servicoPrestadoRepository.carregarDados(
-                "dados/servicos_prestados.txt", petRepository, servicoRepository);
 
         /*
          * ========================================

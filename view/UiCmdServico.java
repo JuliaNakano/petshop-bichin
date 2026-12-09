@@ -170,10 +170,15 @@ public class UiCmdServico {
 
     private void apagar() {
         int id = lerInteiro("Código do serviço a apagar: ");
-        if (controller.remover(id)) {
-            System.out.println("Serviço removido com sucesso!");
-        } else {
-            System.out.println("Serviço não encontrado.");
+        try {
+            if (controller.remover(id)) {
+                System.out.println("Serviço removido com sucesso!");
+            } else {
+                System.out.println("Serviço não encontrado.");
+            }
+        } catch (IllegalArgumentException e) {
+            // o serviço já foi prestado a algum pet
+            System.out.println("Erro: " + e.getMessage());
         }
     }
 

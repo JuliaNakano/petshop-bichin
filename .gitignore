@@ -1,0 +1,7 @@
+# credenciais locais do banco
+db.properties
+
+# arquivos compilados
+*.class
+bin/
+out/
