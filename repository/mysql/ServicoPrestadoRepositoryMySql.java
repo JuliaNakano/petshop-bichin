@@ -8,8 +8,8 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
-// Aqui ficam as consultas de serviços prestados usando o banco de dados.
-// Os nomes das tabelas e colunas seguem um padrão; precisam ser conferidos com o SQL final da equipe.
+// aqui ficam as consultas de serviços prestados usando o banco de dados.
+// os nomes das tabelas e colunas seguem um padrão; precisam ser conferidos com o SQL final da equipe.
 public class ServicoPrestadoRepositoryMySql extends ServicoPrestadoRepository {
 
     private final Connection conexao;

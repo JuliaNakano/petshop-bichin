@@ -9,8 +9,8 @@ import repository.ServicoRepository;
 import java.sql.*;
 import java.util.ArrayList;
 
-// Aqui fica a versão do repositório de serviços que conversa com o MySQL.
-// A conexão é recebida pronta para esta classe não depender de como ela foi criada.
+// aqui fica a versão do repositório de serviços que conversa com o MySQL
+// a conexão é recebida pronta para esta classe não depender de como ela foi criada
 public class ServicoRepositoryMySql extends ServicoRepository {
 
     private final Connection conexao;
